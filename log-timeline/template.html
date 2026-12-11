@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>log手帳</title>
+<style>
+:root{
+  --ink:#023047; --ink2:rgba(2,48,71,.62); --ink3:rgba(2,48,71,.38);
+  --teal:#219EBC; --coral:#FF7F51; --bg:#F4F7F9; --card:#fff; --line:#DDE5EA;
+  --teal-soft:rgba(33,158,188,.14); --coral-soft:rgba(255,127,81,.16);
+  --font:Arial,'Hiragino Kaku Gothic ProN',sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.65;font-size:15px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 80px}
+header{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 0 8px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:17px;margin:0 8px 0 0;letter-spacing:.04em}
+.tabs{display:flex;gap:4px}
+.tab,.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;padding:5px 12px;border-radius:16px;cursor:pointer}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:hover,.tab:hover{border-color:var(--ink3)}
+.sp{flex:1}
+input[type=search]{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:16px;padding:5px 12px;width:100%;margin-top:8px;background:var(--card);color:var(--ink)}
+label.tog{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:4px;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.dayhead{display:flex;align-items:flex-end;gap:12px}
+.dnum{font-size:46px;line-height:1;font-weight:700}
+.dsub{font-size:13px;color:var(--ink2);padding-bottom:4px}
+.dnav{margin-left:auto;display:flex;gap:6px}
+.health{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:14px}
+.tile{background:var(--bg);border-radius:10px;padding:8px 10px}
+.tile b{font-size:19px;display:block;line-height:1.2}
+.tile span{font-size:11px;color:var(--ink2)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px;display:flex}
+.bar i{display:block;height:100%}
+.done{margin-top:14px;white-space:pre-wrap;border-left:4px solid var(--teal);padding:2px 0 2px 12px}
+.lbl{font-size:11px;letter-spacing:.1em;color:var(--ink2);margin:16px 0 6px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.photos a{display:block;aspect-ratio:1;overflow:hidden;border-radius:8px;background:var(--line)}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.tw{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.tw:first-of-type{border-top:0}
+.av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.av.cl{background:var(--coral);color:var(--ink)}
+.tb{flex:1;min-width:0}
+.meta{font-size:12px;color:var(--ink2)}
+.txt{white-space:pre-wrap;word-break:break-word}
+.txt a{color:var(--ink);text-decoration:underline}
+.tag{background:var(--teal-soft);border-radius:4px;padding:0 4px;font-weight:700}
+.wl{border-bottom:1px dotted var(--ink3)}
+.eimg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;margin-top:6px}
+.eimg img{width:100%;border-radius:8px;display:block}
+.tdate{position:sticky;top:96px;background:var(--bg);font-weight:700;font-size:13px;padding:14px 0 4px;z-index:5}
+.empty{color:var(--ink2);padding:24px 0;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.cal .h{text-align:center;font-size:11px;color:var(--ink2)}
+.cell{aspect-ratio:1;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px;font-size:12px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.cell.no{background:transparent;border-color:transparent;cursor:default}
+.cell.dim{opacity:.45}
+.dots{display:flex;gap:2px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;border-radius:50%;display:block}
+.stat{font-size:12px;color:var(--ink2);margin-top:12px}
+.lb{position:fixed;inset:0;background:rgba(2,48,71,.86);display:none;align-items:center;justify-content:center;z-index:50}
+.lb img{max-width:96vw;max-height:92vh;border-radius:8px}
+.lb.on{display:flex}
+footer{margin-top:28px;font-size:11px;color:var(--ink3);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="row">
+    <h1>log手帳</h1>
+    <div class="tabs">
+      <button class="tab on" data-v="day">日</button>
+      <button class="tab" data-v="month">月</button>
+      <button class="tab" data-v="tl">タイムライン</button>
+    </div>
+    <span class="sp"></span>
+    <label class="tog"><input type="checkbox" id="cl"> 作業ログ</label>
+  </div>
+  <input type="search" id="q" placeholder="検索(つぶやき・やったこと)">
+</header>
+<main id="main"></main>
+<footer>生成 __BUILT__</footer>
+</div>
+<div class="lb" id="lb"><img id="lbi" alt=""></div>
+<script>
+const DATA = __DATA__;
+const KEYS = Object.keys(DATA).sort();
+const WD = ['日','月','火','水','木','金','土'];
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st = { v:'day', day:null, month:null, q:'', cl:false };
+try { Object.assign(st, JSON.parse(localStorage.getItem('logtech')||'{}')); } catch(e){}
+st.q = '';
+{ const hh = location.hash.slice(1); if (DATA[hh]) { st.day = hh; st.v = 'day'; } else if (hh==='month'||hh==='tl') st.v = hh; }
+if (!st.day || !DATA[st.day]) st.day = KEYS[KEYS.length-1];
+st.month = st.day.slice(0,7);
+const save = () => { try { localStorage.setItem('logtech', JSON.stringify({v:st.v,day:st.day,cl:st.cl})); } catch(e){} };
+const dow = k => WD[new Date(k+'T00:00:00').getDay()];
+
+function fmt(t){
+  let s = esc(t);
+  s = s.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g,'<span class="wl">$2</span>')
+       .replace(/\[\[([^\]]+)\]\]/g,'<span class="wl">$1</span>');
+  s = s.replace(/(https?:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/(^|\s)(#[^\s#<]+)/g,'$1<span class="tag">$2</span>');
+  return s;
+}
+function imgs(list){
+  return list.length ? '<div class="eimg">'+list.map(s=>`<img src="${s}" loading="lazy" data-lb="${s}">`).join('')+'</div>' : '';
+}
+function tweet(e){
+  return `<div class="tw"><div class="av${e.c?' cl':''}">${e.c?'C':'K'}</div>
+  <div class="tb"><div class="meta">${e.t}${e.c?' · 作業ログ':''}</div>
+  <div class="txt">${fmt(e.x)}</div>${imgs(e.i)}</div></div>`;
+}
+const match = (e) => !st.q || (e.x||'').toLowerCase().includes(st.q);
+const vis = d => d.log.filter(e => (st.cl || !e.c) && match(e));
+
+function healthHTML(h){
+  if (!h || !Object.keys(h).length) return '';
+  let t = '';
+  if (h.steps!=null) t += `<div class="tile"><b>${h.steps.toLocaleString()}</b><span>歩数</span></div>`;
+  if (h.burn!=null) t += `<div class="tile"><b>${h.burn}</b><span>消費 kcal</span></div>`;
+  if (h.intake!=null) {
+    const tot=(h.p||0)*4+(h.f||0)*9+(h.c||0)*4||1;
+    t += `<div class="tile"><b>${h.intake}</b><span>摂取 kcal</span>
+      <div class="bar"><i style="width:${(h.p||0)*4/tot*100}%;background:#023047"></i><i style="width:${(h.f||0)*9/tot*100}%;background:#FF7F51"></i><i style="width:${(h.c||0)*4/tot*100}%;background:#219EBC"></i></div>
+      <span>P${h.p??'-'} F${h.f??'-'} C${h.c??'-'} g</span></div>`;
+  }
+  if (h.other) t += `<div class="tile" style="grid-column:1/-1"><span>${esc(h.other.join(' / '))}</span></div>`;
+  return `<div class="health">${t}</div>`;
+}
+
+function dayView(){
+  const k = st.day, d = DATA[k];
+  const i = KEYS.indexOf(k);
+  const log = vis(d);
+  const ph = d.photos||[];
+  let h = `<div class="card"><div class="dayhead">
+    <div class="dnum">${+k.slice(8)}</div>
+    <div class="dsub">${k.slice(0,4)}年${+k.slice(5,7)}月 · ${dow(k)}曜日</div>
+    <div class="dnav"><button class="btn" id="pv" ${i<=0?'disabled':''}>←</button><button class="btn" id="nx" ${i>=KEYS.length-1?'disabled':''}>→</button></div></div>`;
+  h += healthHTML(d.health);
+  if (d.done) h += `<div class="done">${fmt(d.done)}</div>`;
+  if (ph.length) h += `<div class="lbl">PHOTOS ${ph.length}</div><div class="photos">${ph.map(p=>`<a><img src="${p.src}" loading="lazy" data-lb="${p.src}" title="${p.t}"></a>`).join('')}</div>`;
+  h += `<div class="lbl">LOG ${log.length}</div>`;
+  h += log.length ? log.map(tweet).join('') : '<div class="empty">この日のつぶやきはありません</div>';
+  h += '</div>';
+  return h;
+}
+
+function monthView(){
+  const [y,m] = st.month.split('-').map(Number);
+  const first = new Date(y,m-1,1), n = new Date(y,m,0).getDate();
+  let h = `<div class="card"><div class="dayhead"><div class="dnum" style="font-size:30px">${y}年${m}月</div>
+    <div class="dnav"><button class="btn" id="mp">←</button><button class="btn" id="mn">→</button></div></div><div class="cal">`;
+  h += WD.map(w=>`<div class="h">${w}</div>`).join('');
+  for (let i=0;i<first.getDay();i++) h += '<div class="cell no"></div>';
+  let tw=0, ts=0, tp=0;
+  for (let d=1; d<=n; d++){
+    const k = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const x = DATA[k];
+    let dots='';
+    if (x){
+      const c = x.log.filter(e=>!e.c).length;
+      tw += c; tp += (x.photos||[]).length; ts += x.health.steps||0;
+      if (c) dots+='<i style="background:#023047"></i>';
+      if ((x.photos||[]).length) dots+='<i style="background:#219EBC"></i>';
+      if (x.done) dots+='<i style="background:#FF7F51"></i>';
+    }
+    h += `<div class="cell${x?'':' dim'}" ${x?`data-day="${k}"`:''}><span>${d}</span><div class="dots">${dots}</div></div>`;
+  }
+  h += `</div><div class="stat">凡例: 紺=つぶやき 青緑=写真 コーラル=やったこと ／ つぶやき${tw}件・写真${tp}枚・歩数${ts.toLocaleString()}歩</div></div>`;
+  return h;
+}
+
+function tlView(){
+  let h = '', cnt = 0;
+  for (const k of [...KEYS].reverse()){
+    const d = DATA[k];
+    const es = vis(d);
+    const doneHit = st.q && d.done.toLowerCase().includes(st.q);
+    if (!es.length && !doneHit) continue;
+    cnt++;
+    h += `<div class="tdate" data-day="${k}" style="cursor:pointer">${k} (${dow(k)})</div><div class="card" style="margin-top:0">`;
+    if (doneHit) h += `<div class="done">${fmt(d.done)}</div>`;
+    h += es.map(tweet).join('') + '</div>';
+  }
+  return cnt ? h : '<div class="empty">該当なし</div>';
+}
+
+function render(){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.v===st.v));
+  $('#cl').checked = st.cl;
+  const v = st.q ? 'tl' : st.v;
+  $('#main').innerHTML = v==='day' ? dayView() : v==='month' ? monthView() : tlView();
+  save();
+  if (v==='day'){
+    $('#pv').onclick = () => { st.day = KEYS[KEYS.indexOf(st.day)-1]; st.month=st.day.slice(0,7); render(); scrollTo(0,0); };
+    $('#nx').onclick = () => { st.day = KEYS[KEYS.indexOf(st.day)+1]; st.month=st.day.slice(0,7); render(); scrollTo(0,0); };
+  }
+  if (v==='month'){
+    const sh = dm => { const [y,m]=st.month.split('-').map(Number); const t=new Date(y,m-1+dm,1); st.month=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; render(); };
+    $('#mp').onclick = () => sh(-1); $('#mn').onclick = () => sh(1);
+  }
+}
+
+document.addEventListener('click', ev => {
+  const lb = ev.target.closest('[data-lb]');
+  if (lb){ $('#lbi').src = lb.dataset.lb; $('#lb').classList.add('on'); return; }
+  if (ev.target.closest('#lb')){ $('#lb').classList.remove('on'); return; }
+  const dd = ev.target.closest('[data-day]');
+  if (dd){ st.day = dd.dataset.day; st.month = st.day.slice(0,7); st.v='day'; $('#q').value=''; st.q=''; render(); scrollTo(0,0); }
+});
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { st.v=b.dataset.v; $('#q').value=''; st.q=''; render(); });
+$('#cl').onchange = e => { st.cl = e.target.checked; render(); };
+$('#q').oninput = e => { st.q = e.target.value.trim().toLowerCase(); render(); };
+addEventListener('keydown', ev => {
+  if (ev.target.tagName==='INPUT') return;
+  if (st.v==='day' && !st.q){
+    if (ev.key==='ArrowLeft' && $('#pv') && !$('#pv').disabled) $('#pv').click();
+    if (ev.key==='ArrowRight' && $('#nx') && !$('#nx').disabled) $('#nx').click();
+  }
+  if (ev.key==='Escape') $('#lb').classList.remove('on');
+});
+render();
+</script>
+</body>
+</html>

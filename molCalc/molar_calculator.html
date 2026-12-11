@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>実験計算ツール</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --border: #e2e0da;
+  --border-strong: #c8c5bd;
+  --text: #1a1917;
+  --text-muted: #6b6860;
+  --accent: #2563eb;
+  --accent-bg: #eff6ff;
+  --accent-text: #1d4ed8;
+  --danger: #dc2626;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+body {
+  font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.container { width: 100%; max-width: 640px; }
+
+header { margin-bottom: 1.25rem; }
+header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+header p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+/* ─── Layout ─── */
+.layout {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  min-height: 400px;
+}
+
+/* ─── Sidebar ─── */
+.sidebar {
+  width: 148px;
+  flex-shrink: 0;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 10px 0;
+}
+
+.sidebar-group { margin-bottom: 4px; }
+
+.sidebar-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text-muted);
+  padding: 10px 14px 4px;
+}
+
+.sidebar-group:first-child .sidebar-group-label { padding-top: 4px; }
+
+.sidebar-item {
+  display: block;
+  width: 100%;
+  padding: 7px 12px 7px 12px;
+  border: none;
+  border-left: 2px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-family: inherit;
+  transition: background .12s, color .12s;
+}
+.sidebar-item:hover:not(.active) {
+  background: rgba(0,0,0,.04);
+  color: var(--text);
+}
+.sidebar-item.active {
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  font-weight: 500;
+  border-left-color: var(--accent);
+  padding-left: 10px;
+}
+
+/* ─── Content ─── */
+.content {
+  flex: 1;
+  padding: 1.25rem;
+  min-width: 0;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.sub-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.subsection {
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.field label {
+  font-size: 13px;
+  color: var(--text-muted);
+  min-width: 90px;
+  flex-shrink: 0;
+}
+.field input[type="number"] {
+  flex: 1;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s;
+  min-width: 0;
+}
+.field input[type="number"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+}
+.field select {
+  height: 34px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+  min-width: 76px;
+}
+.field select:focus { border-color: var(--accent); }
+
+.unit-label { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+
+.results {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 12px;
+}
+.metric {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+}
+.metric .mlabel { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+.metric .mval {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  word-break: break-all;
+}
+.metric .munit { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+.metric.highlight { background: var(--accent-bg); border-color: #bfdbfe; }
+.metric.highlight .mval { color: var(--accent-text); }
+
+.formula-note {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  font-family: 'Courier New', monospace;
+}
+
+.mw-badge {
+  display: inline-block;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 9px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  font-family: 'Courier New', monospace;
+}
+
+.section-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.insert-row {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  margin-bottom: 7px;
+}
+.row-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.btn-remove {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.btn-remove:hover { border-color: var(--danger); color: var(--danger); }
+
+.btn-add {
+  width: 100%;
+  padding: 7px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-family: inherit;
+  transition: all .15s;
+  margin-top: 3px;
+}
+.btn-add:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+
+.lig-results { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.lig-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.lig-result-row:last-child { border-bottom: none; }
+.lig-result-label { color: var(--text-muted); flex: 1; }
+.lig-result-val { font-weight: 600; color: var(--accent-text); font-size: 15px; }
+.lig-result-unit { color: var(--text-muted); margin-left: 3px; font-size: 12px; }
+
+.error { font-size: 13px; color: var(--danger); margin-top: 8px; }
+.hidden { display: none; }
+
+/* ─── Mobile: sidebar → horizontal pill bar ─── */
+@media (max-width: 520px) {
+  .layout { flex-direction: column; min-height: unset; }
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .sidebar-group { display: contents; }
+  .sidebar-group-label { display: none; }
+  .sidebar-item {
+    border-left: none;
+    border-radius: 20px;
+    padding: 5px 11px;
+    font-size: 12px;
+  }
+  .sidebar-item.active {
+    background: var(--accent);
+    color: white;
+    border-left: none;
+    padding-left: 11px;
+  }
+  .content { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>実験計算ツール</h1>
+    <p>濃度・モル・核酸・ライゲーション計算</p>
+  </header>
+
+  <div class="layout">
+    <!-- ─── Sidebar ─── -->
+    <nav class="sidebar">
+      <div class="sidebar-group">
+        <div class="sidebar-group-label">汎用</div>
+        <button class="sidebar-item active" id="nav-conc" onclick="setMode('conc')">濃度 → モル</button>
+        <button class="sidebar-item" id="nav-mol" onclick="setMode('mol')">モル → 濃度</button>
+        <button class="sidebar-item" id="nav-prep" onclick="setMode('prep')">希釈計算</button>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-group-label">核酸</div>
+        <button class="sidebar-item" id="nav-dna" onclick="setMode('dna')">DNA換算</button>
+        <button class="sidebar-item" id="nav-od" onclick="setMode('od')">OD260</button>
+        <button class="sidebar-item" id="nav-ligation" onclick="setMode('ligation')">ライゲーション</button>
+      </div>
+    </nav>
+
+    <!-- ─── Content ─── -->
+    <div class="content">
+
+      <!-- 濃度→モル -->
+      <div id="mode-conc">
+        <p class="section-label">質量濃度 → モル濃度</p>
+        <div class="field">
+          <label>分子量 (MW)</label>
+          <input type="number" id="mw1" value="130" min="0" oninput="calcConc()">
+          <span class="unit-label">g/mol</span>
+        </div>
+        <div class="field">
+          <label>濃度</label>
+          <input type="number" id="conc_val" value="32" min="0" oninput="calcConc()">
+          <select id="conc_unit" onchange="calcConc()">
+            <option value="1e-3">mg/mL</option>
+            <option value="1e-6" selected>µg/mL</option>
+            <option value="1e-9">ng/mL</option>
+            <option value="1">g/L</option>
+          </select>
+        </div>
+        <div class="results" id="results-conc"></div>
+      </div>
+
+      <!-- モル→濃度 -->
+      <div id="mode-mol" class="hidden">
+        <p class="section-label">モル濃度 → 質量濃度</p>
+        <div class="field">
+          <label>分子量 (MW)</label>
+          <input type="number" id="mw2" value="130" min="0" oninput="calcMol()">
+          <span class="unit-label">g/mol</span>
+        </div>
+        <div class="field">
+          <label>モル濃度</label>
+          <input type="number" id="mol_val" value="0.246" min="0" oninput="calcMol()">
+          <select id="mol_unit" onchange="calcMol()">
+            <option value="1">M</option>
+            <option value="1e-3">mM</option>
+            <option value="1e-6" selected>µM</option>
+            <option value="1e-9">nM</option>
+          </select>
+        </div>
+        <div class="results" id="results-mol"></div>
+      </div>
+
+      <!-- 希釈計算 -->
+      <div id="mode-prep" class="hidden">
+        <p class="section-label">溶液調製（希釈計算）</p>
+        <div class="formula-note">C₁V₁ = C₂V₂</div>
+        <div class="field">
+          <label>原液濃度 C₁</label>
+          <input type="number" id="c1" value="10" min="0" oninput="calcPrep()">
+          <select id="c1_unit" onchange="calcPrep()">
+            <option value="1">M</option>
+            <option value="1e-3" selected>mM</option>
+            <option value="1e-6">µM</option>
+            <option value="1e-9">nM</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>目的濃度 C₂</label>
+          <input type="number" id="c2" value="1" min="0" oninput="calcPrep()">
+          <select id="c2_unit" onchange="calcPrep()">
+            <option value="1">M</option>
+            <option value="1e-3">mM</option>
+            <option value="1e-6" selected>µM</option>
+            <option value="1e-9">nM</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>目的量 V₂</label>
+          <input type="number" id="v2" value="1" min="0" oninput="calcPrep()">
+          <select id="v2_unit" onchange="calcPrep()">
+            <option value="1">L</option>
+            <option value="1e-3" selected>mL</option>
+            <option value="1e-6">µL</option>
+          </select>
+        </div>
+        <div class="results" id="results-prep"></div>
+      </div>
+
+      <!-- DNA換算 -->
+      <div id="mode-dna" class="hidden">
+        <p class="section-label">DNA / RNA mol ↔ 質量</p>
+        <div class="field">
+          <label>種類</label>
+          <select id="dna_type" onchange="calcDNA()">
+            <option value="dsDNA">dsDNA</option>
+            <option value="ssDNA">ssDNA</option>
+            <option value="ssRNA">ssRNA</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>長さ</label>
+          <input type="number" id="dna_len" value="1000" min="1" oninput="calcDNA()">
+          <span class="unit-label" id="dna_len_unit">bp</span>
+        </div>
+        <div class="mw-badge" id="dna_mw_info">MW = –</div>
+
+        <div class="sub-label">質量 → mol</div>
+        <div class="field">
+          <label>質量</label>
+          <input type="number" id="dna_mass_val" value="100" min="0" oninput="calcDNAFromMass()">
+          <select id="dna_mass_unit" onchange="calcDNAFromMass()">
+            <option value="1e-6">µg</option>
+            <option value="1e-9" selected>ng</option>
+            <option value="1e-12">pg</option>
+          </select>
+        </div>
+        <div class="results" id="results-dna-mass"></div>
+
+        <div class="subsection">
+          <div class="sub-label">mol → 質量</div>
+          <div class="field">
+            <label>量</label>
+            <input type="number" id="dna_mol_val" value="1" min="0" oninput="calcDNAFromMol()">
+            <select id="dna_mol_unit" onchange="calcDNAFromMol()">
+              <option value="1e-9">nmol</option>
+              <option value="1e-12" selected>pmol</option>
+              <option value="1e-15">fmol</option>
+            </select>
+          </div>
+          <div class="results" id="results-dna-mol"></div>
+        </div>
+      </div>
+
+      <!-- OD260 -->
+      <div id="mode-od" class="hidden">
+        <p class="section-label">OD260 → 濃度</p>
+        <div class="formula-note">dsDNA ×50 / ssDNA ×33 / ssRNA ×40 µg/mL per OD</div>
+        <div class="field">
+          <label>種類</label>
+          <select id="od_type" onchange="calcOD()">
+            <option value="50">dsDNA</option>
+            <option value="33">ssDNA</option>
+            <option value="40">ssRNA</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>OD260</label>
+          <input type="number" id="od_val" value="1" min="0" step="0.001" oninput="calcOD()">
+          <span class="unit-label">AU</span>
+        </div>
+        <div class="results" id="results-od"></div>
+      </div>
+
+      <!-- ライゲーション -->
+      <div id="mode-ligation" class="hidden">
+        <p class="section-label">ライゲーション計算</p>
+        <div class="formula-note">ng insert = ng vector × (bp insert ÷ bp vector) × molar ratio</div>
+
+        <div class="section-header">ベクター</div>
+        <div class="field">
+          <label>サイズ</label>
+          <input type="number" id="lig_vector_size" value="3000" min="1" oninput="calcLigation()">
+          <span class="unit-label">bp</span>
+        </div>
+        <div class="field">
+          <label>量</label>
+          <input type="number" id="lig_vector_ng" value="50" min="0" oninput="calcLigation()">
+          <span class="unit-label">ng</span>
+        </div>
+
+        <div style="margin-top:14px">
+          <div class="section-header">インサート</div>
+          <div id="insert-container">
+            <div class="insert-row">
+              <div class="row-title"><span>インサート 1</span></div>
+              <div class="field">
+                <label>サイズ</label>
+                <input type="number" class="ins-size" value="500" min="1" oninput="calcLigation()">
+                <span class="unit-label">bp</span>
+              </div>
+              <div class="field">
+                <label>モル比 (I:V)</label>
+                <input type="number" class="ins-ratio" value="3" min="1" step="0.5" oninput="calcLigation()">
+              </div>
+            </div>
+          </div>
+          <button class="btn-add" id="btn-add-insert" onclick="addInsert()">+ インサートを追加</button>
+        </div>
+
+        <div class="lig-results" id="lig-results"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /layout -->
+</div>
+
+<script>
+const ALL_MODES = ['conc','mol','prep','dna','od','ligation'];
+
+function setMode(m) {
+  ALL_MODES.forEach(x => {
+    document.getElementById('mode-'+x).classList.toggle('hidden', x !== m);
+    document.getElementById('nav-'+x).classList.toggle('active', x === m);
+  });
+  ({ conc: calcConc, mol: calcMol, prep: calcPrep, dna: calcDNA, od: calcOD, ligation: calcLigation })[m]?.();
+}
+
+function fmt(v) {
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 0.001 && a < 10000) return parseFloat(v.toPrecision(4)).toString();
+  return v.toExponential(3);
+}
+
+function fmtMW(mw) {
+  if (mw >= 1e9) return `${fmt(mw/1e9)} GDa`;
+  if (mw >= 1e6) return `${fmt(mw/1e6)} MDa`;
+  if (mw >= 1e3) return `${fmt(mw/1e3)} kDa`;
+  return `${fmt(mw)} Da`;
+}
+
+function card(label, val, unit, highlight) {
+  return `<div class="metric${highlight?' highlight':''}">
+    <div class="mlabel">${label}</div>
+    <div class="mval">${val}<span class="munit"> ${unit}</span></div>
+  </div>`;
+}
+
+function calcConc() {
+  const mw = parseFloat(document.getElementById('mw1').value);
+  const cv = parseFloat(document.getElementById('conc_val').value);
+  const cu = parseFloat(document.getElementById('conc_unit').value);
+  const el = document.getElementById('results-conc');
+  if (!mw || !cv) { el.innerHTML = ''; return; }
+  const M = (cv * cu * 1000) / mw;
+  el.innerHTML =
+    card('M', fmt(M), 'M', false) +
+    card('mM', fmt(M*1e3), 'mM', false) +
+    card('µM', fmt(M*1e6), 'µM', true) +
+    card('nM', fmt(M*1e9), 'nM', false);
+}
+
+function calcMol() {
+  const mw = parseFloat(document.getElementById('mw2').value);
+  const mv = parseFloat(document.getElementById('mol_val').value);
+  const mu = parseFloat(document.getElementById('mol_unit').value);
+  const el = document.getElementById('results-mol');
+  if (!mw || !mv) { el.innerHTML = ''; return; }
+  const gPerL = mv * mu * mw;
+  el.innerHTML =
+    card('g/L', fmt(gPerL), 'g/L', false) +
+    card('mg/mL', fmt(gPerL), 'mg/mL', false) +
+    card('µg/mL', fmt(gPerL*1e3), 'µg/mL', true) +
+    card('ng/mL', fmt(gPerL*1e6), 'ng/mL', false);
+}
+
+function calcPrep() {
+  const c1 = parseFloat(document.getElementById('c1').value) * parseFloat(document.getElementById('c1_unit').value);
+  const c2 = parseFloat(document.getElementById('c2').value) * parseFloat(document.getElementById('c2_unit').value);
+  const v2 = parseFloat(document.getElementById('v2').value) * parseFloat(document.getElementById('v2_unit').value);
+  const el = document.getElementById('results-prep');
+  if (!c1 || !c2 || !v2) { el.innerHTML = ''; return; }
+  if (c2 > c1) { el.innerHTML = '<p class="error">目的濃度は原液濃度より低くしてください</p>'; return; }
+  const v1 = c2 * v2 / c1;
+  const vs = v2 - v1;
+  el.innerHTML =
+    card('必要な原液量', fmt(v1*1e3), 'mL', true) +
+    card('必要な原液量', fmt(v1*1e6), 'µL', false) +
+    card('加える溶媒量', fmt(vs*1e3), 'mL', false) +
+    card('希釈倍率', fmt(c1/c2), '倍', false);
+}
+
+const DNA_MW_PER = { dsDNA: 660, ssDNA: 330, ssRNA: 340 };
+
+function getDNAMW() {
+  const type = document.getElementById('dna_type').value;
+  const len = parseFloat(document.getElementById('dna_len').value);
+  return (len > 0) ? len * DNA_MW_PER[type] : 0;
+}
+
+function calcDNA() {
+  const type = document.getElementById('dna_type').value;
+  document.getElementById('dna_len_unit').textContent = type === 'dsDNA' ? 'bp' : 'nt';
+  const mw = getDNAMW();
+  document.getElementById('dna_mw_info').textContent = mw ? `MW = ${fmtMW(mw)}` : 'MW = –';
+  calcDNAFromMass();
+  calcDNAFromMol();
+}
+
+function calcDNAFromMass() {
+  const mw = getDNAMW();
+  const massVal = parseFloat(document.getElementById('dna_mass_val').value);
+  const massUnit = parseFloat(document.getElementById('dna_mass_unit').value);
+  const el = document.getElementById('results-dna-mass');
+  if (!mw || !massVal) { el.innerHTML = ''; return; }
+  const mol = (massVal * massUnit) / mw;
+  el.innerHTML =
+    card('pmol', fmt(mol*1e12), 'pmol', true) +
+    card('fmol', fmt(mol*1e15), 'fmol', false) +
+    card('nmol', fmt(mol*1e9), 'nmol', false) +
+    card('mol', fmt(mol), 'mol', false);
+}
+
+function calcDNAFromMol() {
+  const mw = getDNAMW();
+  const molVal = parseFloat(document.getElementById('dna_mol_val').value);
+  const molUnit = parseFloat(document.getElementById('dna_mol_unit').value);
+  const el = document.getElementById('results-dna-mol');
+  if (!mw || !molVal) { el.innerHTML = ''; return; }
+  const massG = molVal * molUnit * mw;
+  el.innerHTML =
+    card('ng', fmt(massG*1e9), 'ng', true) +
+    card('µg', fmt(massG*1e6), 'µg', false) +
+    card('pg', fmt(massG*1e12), 'pg', false) +
+    card('g', fmt(massG), 'g', false);
+}
+
+function calcOD() {
+  const factor = parseFloat(document.getElementById('od_type').value);
+  const od = parseFloat(document.getElementById('od_val').value);
+  const el = document.getElementById('results-od');
+  if (!od) { el.innerHTML = ''; return; }
+  const ngUL = od * factor;
+  el.innerHTML =
+    card('ng/µL', fmt(ngUL), 'ng/µL', true) +
+    card('µg/mL', fmt(ngUL), 'µg/mL', false) +
+    card('µg/µL', fmt(ngUL/1000), 'µg/µL', false) +
+    card('mg/mL', fmt(ngUL/1000), 'mg/mL', false);
+}
+
+function calcLigation() {
+  const vectorSize = parseFloat(document.getElementById('lig_vector_size').value);
+  const vectorNg = parseFloat(document.getElementById('lig_vector_ng').value);
+  const el = document.getElementById('lig-results');
+  if (!vectorSize || !vectorNg) { el.innerHTML = ''; return; }
+  const rows = document.querySelectorAll('#insert-container .insert-row');
+  let html = '';
+  let anyValid = false;
+  rows.forEach((row, i) => {
+    const size = parseFloat(row.querySelector('.ins-size').value);
+    const ratio = parseFloat(row.querySelector('.ins-ratio').value) || 3;
+    if (!size) return;
+    anyValid = true;
+    const ngNeeded = (vectorNg * size / vectorSize) * ratio;
+    html += `<div class="lig-result-row">
+      <span class="lig-result-label">インサート ${i+1}（${size} bp, ${ratio}:1）</span>
+      <span><span class="lig-result-val">${fmt(ngNeeded)}</span><span class="lig-result-unit"> ng</span></span>
+    </div>`;
+  });
+  el.innerHTML = anyValid ? html : '<p class="error">インサートのサイズを入力してください</p>';
+}
+
+function addInsert() {
+  const rows = document.querySelectorAll('#insert-container .insert-row');
+  if (rows.length >= 4) return;
+  const n = rows.length + 1;
+  const div = document.createElement('div');
+  div.className = 'insert-row';
+  div.innerHTML = `
+    <div class="row-title">
+      <span>インサート ${n}</span>
+      <button class="btn-remove" onclick="removeThisInsert(this)">✕</button>
+    </div>
+    <div class="field">
+      <label>サイズ</label>
+      <input type="number" class="ins-size" value="500" min="1" oninput="calcLigation()">
+      <span class="unit-label">bp</span>
+    </div>
+    <div class="field">
+      <label>モル比 (I:V)</label>
+      <input type="number" class="ins-ratio" value="3" min="1" step="0.5" oninput="calcLigation()">
+    </div>`;
+  document.getElementById('insert-container').appendChild(div);
+  if (document.querySelectorAll('#insert-container .insert-row').length >= 4)
+    document.getElementById('btn-add-insert').style.display = 'none';
+  calcLigation();
+}
+
+function removeThisInsert(btn) {
+  btn.closest('.insert-row').remove();
+  document.querySelectorAll('#insert-container .insert-row').forEach((row, i) => {
+    const s = row.querySelector('.row-title span');
+    if (s) s.textContent = `インサート ${i+1}`;
+  });
+  document.getElementById('btn-add-insert').style.display = '';
+  calcLigation();
+}
+
+calcConc();
+</script>
+</body>
+</html>

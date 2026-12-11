@@ -1,0 +1,55 @@
+name: Weekly Paper Digest
+
+on:
+  # 毎週日曜 9:00 JST（= UTC 0:00）に自動実行
+  schedule:
+    - cron: "0 0 * * 0"
+
+  # GitHub UIまたはAPIから手動実行可能
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "何日分の論文を取得するか"
+        required: false
+        default: "7"
+      threshold:
+        description: "保存するスコアの下限（1〜10）"
+        required: false
+        default: "6"
+      dry_run:
+        description: "dry-run（ファイルに書き込まない）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  fetch-papers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run pipeline
+        env:
+          GEMINI_API_KEY:     ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          DAYS="${{ github.event.inputs.days || '7' }}"
+          THRESHOLD="${{ github.event.inputs.threshold || '6' }}"
+          DRY_RUN="${{ github.event.inputs.dry_run }}"
+
+          ARGS="--days $DAYS --threshold $THRESHOLD"
+          if [ "$DRY_RUN" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+
+          python fetch_papers.py $ARGS
